@@ -753,7 +753,7 @@ public:
 	}
 
 	virtual Variant callp(const StringName &p_method, const Variant **p_args, int p_argcount, Callable::CallError &r_error) override {
-		Variant ret;
+		char ret[sizeof(Variant)];
 		if (native_info->call_func) {
 			GDNativeCallError ce;
 			native_info->call_func(instance, (const GDNativeStringNamePtr)&p_method, (const GDNativeVariantPtr *)p_args, p_argcount, (GDNativeVariantPtr)&ret, &ce);
@@ -761,7 +761,7 @@ public:
 			r_error.argument = ce.argument;
 			r_error.expected = ce.expected;
 		}
-		return ret;
+		return *reinterpret_cast<Variant*>(ret);
 	}
 
 	virtual void notification(int p_notification) override {
@@ -817,14 +817,14 @@ public:
 		}
 	}
 	virtual Variant property_get_fallback(const StringName &p_name, bool *r_valid) override {
-		Variant ret;
+		char ret[sizeof(Variant)];
 		if (native_info->get_fallback_func) {
 			bool valid = native_info->get_fallback_func(instance, (const GDNativeStringNamePtr)&p_name, (GDNativeVariantPtr)&ret);
 			if (r_valid) {
 				*r_valid = valid;
 			}
 		}
-		return ret;
+		return *reinterpret_cast<Variant*>(ret);
 	}
 
 	virtual ScriptLanguage *get_language() override {

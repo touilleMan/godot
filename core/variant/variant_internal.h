@@ -1522,31 +1522,21 @@ struct VariantTypeAdjust<Object *> {
 template <class T>
 struct VariantTypeConstructor {
 	_FORCE_INLINE_ static void variant_from_type(void *p_variant, void *p_value) {
-		Variant *variant = reinterpret_cast<Variant *>(p_variant);
-		VariantInitializer<T>::init(variant);
-		VariantInternalAccessor<T>::set(variant, *((T *)p_value));
+		// p_variant is provided by caller as uninitialized memory
+		memnew_placement(p_variant, Variant(*((T *)p_value)));
 	}
 
 	_FORCE_INLINE_ static void type_from_variant(void *p_value, void *p_variant) {
-		*((T *)p_value) = VariantInternalAccessor<T>::get(reinterpret_cast<Variant *>(p_variant));
+	memnew_placement(p_value, T(VariantInternalAccessor<T>::get(reinterpret_cast<Variant *>(p_variant))));
 	}
 };
 
 template <>
 struct VariantTypeConstructor<Object *> {
 	_FORCE_INLINE_ static void variant_from_type(void *p_variant, void *p_value) {
-		Variant *variant = reinterpret_cast<Variant *>(p_variant);
-		VariantInitializer<Object *>::init(variant);
+		// p_variant is provided by caller as uninitialized memory
 		Object *object = *(reinterpret_cast<Object **>(p_value));
-		if (object) {
-			if (object->is_ref_counted()) {
-				if (!VariantInternal::initialize_ref(object)) {
-					return;
-				}
-			}
-			VariantInternalAccessor<Object *>::set(variant, object);
-			VariantInternalAccessor<ObjectID>::set(variant, object->get_instance_id());
-		}
+		memnew_placement(p_variant, Variant(object));
 	}
 
 	_FORCE_INLINE_ static void type_from_variant(void *p_value, void *p_variant) {
